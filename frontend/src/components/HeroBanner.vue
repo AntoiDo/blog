@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import DitherFrame from './DitherFrame.vue'
+import HeroRadarRipple from './HeroRadarRipple.vue'
 
 defineProps<{
   heroTitle: string
@@ -10,11 +12,20 @@ defineProps<{
   asciiArt: string
   asciiMeta?: string
 }>()
+
+const bannerRef = ref<HTMLElement | null>(null)
+const preRef = ref<HTMLElement | null>(null)
 </script>
 
 <template>
-  <section class="hero-banner" aria-label="Blog Hero">
+  <section ref="bannerRef" class="hero-banner" aria-label="Blog Hero">
     <DitherFrame data-snap />
+    <HeroRadarRipple
+      data-snap
+      :ascii-art="asciiArt"
+      :banner-el="bannerRef"
+      :pre-el="preRef"
+    />
 
     <div class="hero-inner">
       <!-- Right / Background Layer: Step-1 Cobalt-Blue Portrait ASCII Art -->
@@ -23,7 +34,7 @@ defineProps<{
         data-snap
         aria-label="Portrait ASCII Art generated from ascii-heroine.jpeg"
       >
-        <pre v-if="asciiArt" class="hero-ascii-pre">{{ asciiArt }}</pre>
+        <pre v-if="asciiArt" ref="preRef" class="hero-ascii-pre">{{ asciiArt }}</pre>
         <div v-else class="hero-ascii-loading mono">[ LOADING PORTRAIT_ASCII // ... ]</div>
       </div>
 
@@ -60,7 +71,7 @@ defineProps<{
   top: 0;
   bottom: 0;
   right: 36px;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
@@ -90,7 +101,7 @@ defineProps<{
 /* Left Foreground Crimson Overprint Layer */
 .hero-copy-layer {
   position: relative;
-  z-index: 3;
+  z-index: 4;
   padding: 112px 0 0 36px;
   max-width: 760px;
   pointer-events: none;

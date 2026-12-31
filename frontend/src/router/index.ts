@@ -3,8 +3,9 @@ import HomeView from '../views/HomeView.vue'
 import ArticlesView from '../views/ArticlesView.vue'
 import ArticleDetailView from '../views/ArticleDetailView.vue'
 import PlaylistsView from '../views/PlaylistsView.vue'
-import ProjectsView from '../views/ProjectsView.vue'
+import LinksView from '../views/LinksView.vue'
 import AboutView from '../views/AboutView.vue'
+import AdminView from '../views/AdminView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -17,8 +18,9 @@ const router = createRouter({
     { path: '/articles', name: 'articles', component: ArticlesView },
     { path: '/articles/:slug', name: 'article-detail', component: ArticleDetailView },
     { path: '/playlists', name: 'playlists', component: PlaylistsView },
-    { path: '/projects', name: 'projects', component: ProjectsView },
+    { path: '/links', name: 'links', component: LinksView },
     { path: '/about', name: 'about', component: AboutView },
+    { path: '/admin', name: 'admin', component: AdminView },
   ],
 })
 

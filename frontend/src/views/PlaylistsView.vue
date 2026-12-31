@@ -1,22 +1,17 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
 import SlashDivider from '../components/SlashDivider.vue'
-import { api, type PlaylistItem } from '../api/client'
+import { formatDuration } from '../api/client'
+import { playerStore } from '../stores/player'
 import { decodeView } from '../utils/risoTransition'
 
 const rootRef = ref<HTMLElement | null>(null)
-const playlists = ref<PlaylistItem[]>([])
-const loading = ref(true)
 
 onMounted(async () => {
-  try {
-    playlists.value = await api.listPlaylists()
-    await nextTick()
-    if (rootRef.value) {
-      decodeView(rootRef.value, 220, true)
-    }
-  } finally {
-    loading.value = false
+  await playerStore.loadTracks(true)
+  await nextTick()
+  if (rootRef.value) {
+    decodeView(rootRef.value, 220, true)
   }
 })
 </script>
@@ -24,54 +19,90 @@ onMounted(async () => {
 <template>
   <div ref="rootRef" class="sub-page">
     <header class="sub-header">
-      <div class="sub-eyebrow mono" data-morph>[ AUDIO_LOG // VINYL &amp; ANISONG ]</div>
+      <div class="sub-eyebrow mono" data-morph>[ AUDIO_LOG // PERSISTENT STREAM DECK ]</div>
       <h1 class="sub-title" data-morph>PLAYLIST ARCHIVE</h1>
       <p class="sub-desc" data-morph>
-        Curated tape sides, late-night city pop pressings, and high-headroom anime OST mixes.
+        我的小众宝藏音乐被你们发现又不小众了，我不听了
       </p>
       <SlashDivider />
     </header>
 
-    <div v-if="loading" class="state-msg mono">[ LOADING PLAYLIST_LOG // ... ]</div>
-
-    <div v-else class="playlist-stack">
-      <section v-for="pl in playlists" :key="pl.code" class="playlist-box" data-snap>
-        <div class="playlist-bar mono">
-          <span data-morph>[ {{ pl.code }} // {{ pl.date }} // {{ pl.duration }} ]</span>
-          <div class="pl-tags">
-            <span v-for="tag in pl.tags" :key="tag" class="text-red" data-morph>[{{ tag }}]</span>
-          </div>
-        </div>
-
-        <div class="playlist-body">
-          <h2 class="playlist-title" data-morph>{{ pl.title }}</h2>
-          <p class="playlist-note">{{ pl.curator_note }}</p>
-
-          <table class="track-table mono">
-            <thead>
-              <tr>
-                <th class="col-no">#</th>
-                <th>ARTIST</th>
-                <th>TRACK</th>
-                <th>SOURCE</th>
-                <th class="col-num">BPM</th>
-                <th class="col-num">LEN</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="track in pl.tracks" :key="track.no" class="track-row">
-                <td class="col-no">{{ track.no }}</td>
-                <td>{{ track.artist }}</td>
-                <td class="track-name">{{ track.title }}</td>
-                <td>{{ track.source }}</td>
-                <td class="col-num">{{ track.bpm }}</td>
-                <td class="col-num">{{ track.duration }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+    <div v-if="playerStore.state.loading && playerStore.state.tracks.length === 0" class="state-msg mono">
+      [ LOADING TRACK_LOG // ... ]
     </div>
+
+    <div v-else-if="playerStore.state.tracks.length === 0" class="empty-box mono" data-snap>
+      <div class="empty-bar">
+        <span>[ TRACK_LOG // EMPTY ]</span>
+        <span class="text-red">[•]</span>
+      </div>
+      <div class="empty-body">
+        No audio tracks uploaded yet. Sign in at <code>/admin</code> to upload audio files and build your playlist.
+      </div>
+    </div>
+
+    <section v-else class="playlist-box" data-snap>
+      <div class="playlist-bar mono">
+        <span data-morph>[ AUDIO_QUEUE // {{ String(playerStore.state.tracks.length).padStart(2, '0') }} TRACKS ]</span>
+        <span class="text-red">[•]</span>
+      </div>
+
+      <div class="playlist-body">
+        <table class="track-table mono">
+          <thead>
+            <tr>
+              <th class="col-no">#</th>
+              <th class="col-cover">COV</th>
+              <th>TITLE</th>
+              <th>ARTIST</th>
+              <th class="col-num">LEN</th>
+              <th class="col-act">DECK</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="(track, idx) in playerStore.state.tracks"
+              :key="track.id"
+              class="track-row"
+              :class="{ active: playerStore.state.currentIndex === idx }"
+              @click="playerStore.playTrack(idx)"
+            >
+              <td class="col-no">
+                {{
+                  playerStore.state.currentIndex === idx && playerStore.state.isPlaying
+                    ? '>>>'
+                    : String(idx + 1).padStart(2, '0')
+                }}
+              </td>
+              <td class="col-cover">
+                <img v-if="track.cover_url" :src="track.cover_url" :alt="track.title" class="track-cover" />
+                <span v-else class="cover-empty">[•]</span>
+              </td>
+              <td class="track-name">{{ track.title }}</td>
+              <td>{{ track.artist || '—' }}</td>
+              <td class="col-num">{{ track.duration ? formatDuration(track.duration) : '--:--' }}</td>
+              <td class="col-act">
+                <button
+                  type="button"
+                  class="row-play-btn"
+                  @click.stop="
+                    playerStore.state.currentIndex === idx
+                      ? playerStore.togglePlay()
+                      : playerStore.playTrack(idx)
+                  "
+                >
+                  {{
+                    playerStore.state.currentIndex === idx && playerStore.state.isPlaying
+                      ? '[PAUSE]'
+                      : '[PLAY]'
+                  }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -110,18 +141,14 @@ onMounted(async () => {
   color: var(--accent-blue);
 }
 
-.playlist-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  margin-top: 26px;
-}
-
+.empty-box,
 .playlist-box {
+  margin-top: 26px;
   border: var(--border-ink);
   background: var(--bg-paper);
 }
 
+.empty-bar,
 .playlist-bar {
   display: flex;
   align-items: center;
@@ -130,29 +157,17 @@ onMounted(async () => {
   border-bottom: var(--border-ink);
   background: var(--bg-subtle);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-.pl-tags {
-  display: flex;
-  gap: 8px;
+.empty-body {
+  padding: 24px 20px;
+  font-size: 13.5px;
+  color: var(--ink-primary);
 }
 
 .playlist-body {
-  padding: 18px 20px 22px;
-}
-
-.playlist-title {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 19px;
-  color: var(--accent-blue);
-}
-
-.playlist-note {
-  margin: 8px 0 18px;
-  font-size: 15px;
-  color: var(--ink-primary);
+  padding: 16px 20px 22px;
 }
 
 .track-table {
@@ -171,11 +186,16 @@ onMounted(async () => {
 }
 
 .track-table td {
-  padding: 9px 10px;
+  padding: 11px 10px;
   border-bottom: 1px solid var(--bg-subtle);
 }
 
-.track-row:hover {
+.track-row {
+  cursor: pointer;
+}
+
+.track-row:hover,
+.track-row.active {
   color: var(--accent-red);
 }
 
@@ -184,11 +204,49 @@ onMounted(async () => {
 }
 
 .col-no {
-  width: 44px;
+  width: 52px;
+  font-weight: 700;
+}
+
+.col-cover {
+  width: 52px;
+}
+
+.track-cover {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border: var(--border-ink);
+  display: block;
+}
+
+.cover-empty {
+  color: var(--accent-blue);
+  font-size: 11px;
 }
 
 .col-num {
   text-align: right !important;
-  width: 72px;
+  width: 80px;
+}
+
+.col-act {
+  text-align: right !important;
+  width: 100px;
+}
+
+.row-play-btn {
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent-blue);
+  border: var(--border-ink);
+  background: var(--bg-paper);
+}
+
+.row-play-btn:hover {
+  background: var(--accent-red);
+  color: var(--bg-paper);
+  border-color: var(--accent-red);
 }
 </style>

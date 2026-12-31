@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import type { ArticleSummary } from '../api/client'
+import { formatDateDot, type PostSummary } from '../api/client'
 
 defineProps<{
-  article: ArticleSummary
+  article: PostSummary
 }>()
 
 function formatMin(minutes: number): string {
-  return `${String(minutes).padStart(2, '0')} MIN`
+  return `${String(minutes).padStart(2, '0')} 分钟`
 }
 </script>
 
 <template>
   <RouterLink :to="`/articles/${article.slug}`" class="article-row">
     <span class="row-arrow" aria-hidden="true">&gt;&gt;&gt;</span>
-    <span class="row-date" data-morph>{{ article.published_at }}</span>
+    <span class="row-date" data-morph>{{ formatDateDot(article.created_at) }}</span>
     <span class="row-title" data-morph>{{ article.title }}</span>
     <span class="row-tags">
       <span v-for="tag in article.tags" :key="tag" class="row-tag" data-morph>[{{ tag }}]</span>
     </span>
-    <span class="row-min" data-morph>{{ formatMin(article.reading_time_min) }}</span>
+    <span class="row-min" data-morph>{{ formatMin(article.reading_time) }}</span>
   </RouterLink>
 </template>
 

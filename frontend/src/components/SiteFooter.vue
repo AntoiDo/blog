@@ -1,12 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-
-const props = defineProps<{
-  visitors: number
-}>()
-
-const paddedVisitors = computed(() => String(props.visitors).padStart(7, '0'))
-
 function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -16,7 +8,7 @@ function scrollToTop() {
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-left">
-        © 2026 OTAKU LOG. ALL TEXT STANDARDS OBSERVED. [VISITORS: {{ paddedVisitors }}]
+        © 2026 OTAKU LOG. ALL TEXT STANDARDS OBSERVED.
       </div>
       <div class="footer-right">
         <RouterLink to="/articles" class="footer-link">// READ_LOG</RouterLink>

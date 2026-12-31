@@ -32,13 +32,6 @@ defineProps<{
         <h1 class="hero-title" data-morph>{{ heroTitle }}</h1>
         <p class="hero-subtitle" data-morph>{{ heroSubtitle }}</p>
         <p class="hero-description" data-morph>{{ heroDescription }}</p>
-
-        <div class="hero-meta">
-          <div class="hero-est" data-morph>{{ heroEst }}</div>
-          <div class="hero-tag-row">
-            <span class="hero-tag" data-morph>{{ heroTag }}</span>
-          </div>
-        </div>
       </div>
     </div>
   </section>
@@ -133,11 +126,13 @@ defineProps<{
 }
 
 .hero-description {
-  margin: 22px 0 0 3px;
+  margin: 28px 0 0 3px;
   max-width: 500px;
-  font-family: var(--font-mono);
-  font-size: 16px;
-  line-height: 1.58;
+  font-family: var(--font-body);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.78;
+  letter-spacing: 0.08em;
   color: var(--accent-red);
   white-space: pre-line;
   pointer-events: auto;

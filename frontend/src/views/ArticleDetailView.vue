@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TableOfContents from '../components/TableOfContents.vue'
 import SlashDivider from '../components/SlashDivider.vue'
-import { api, type ArticleDetail } from '../api/client'
+import { api, formatDateDot, type PostDetail } from '../api/client'
 import { renderArticleMarkdown, type TocItem } from '../utils/markdown'
 import { decodeView } from '../utils/risoTransition'
 
@@ -11,11 +11,10 @@ const route = useRoute()
 const router = useRouter()
 const rootRef = ref<HTMLElement | null>(null)
 
-const article = ref<ArticleDetail | null>(null)
+const article = ref<PostDetail | null>(null)
 const loading = ref(true)
 const errorMsg = ref('')
 const activeTocId = ref('')
-const bookmarked = ref(false)
 const shareCopied = ref(false)
 const proseRef = ref<HTMLElement | null>(null)
 
@@ -23,33 +22,6 @@ const rendered = computed(() => {
   if (!article.value) return { html: '', toc: [] as TocItem[] }
   return renderArticleMarkdown(article.value.content_md)
 })
-
-function loadBookmarkState(slug: string) {
-  try {
-    const saved = JSON.parse(localStorage.getItem('otaku_bookmarks') || '[]') as string[]
-    bookmarked.value = saved.includes(slug)
-  } catch {
-    bookmarked.value = false
-  }
-}
-
-function toggleBookmark() {
-  if (!article.value) return
-  const slug = article.value.slug
-  try {
-    const saved = new Set<string>(JSON.parse(localStorage.getItem('otaku_bookmarks') || '[]'))
-    if (saved.has(slug)) {
-      saved.delete(slug)
-      bookmarked.value = false
-    } else {
-      saved.add(slug)
-      bookmarked.value = true
-    }
-    localStorage.setItem('otaku_bookmarks', JSON.stringify(Array.from(saved)))
-  } catch {
-    bookmarked.value = !bookmarked.value
-  }
-}
 
 async function copyShareLink() {
   try {
@@ -102,10 +74,9 @@ async function fetchArticle(slug: string) {
   loading.value = true
   errorMsg.value = ''
   try {
-    const data = await api.getArticle(slug)
+    const data = await api.getPost(slug)
     article.value = data
     document.title = `${data.title} — OTAKU ARCHIVE`
-    loadBookmarkState(slug)
     await nextTick()
     if (rendered.value.toc.length > 0) {
       activeTocId.value = rendered.value.toc[0].id
@@ -169,7 +140,7 @@ onBeforeUnmount(() => {
         <header class="article-header">
           <div class="meta-bar mono">
             <div class="meta-left" data-morph>
-              {{ article.published_at }} // {{ article.category }} // {{ article.reading_time_min }} MIN READ
+              {{ formatDateDot(article.created_at) }} // {{ article.category }} // {{ article.reading_time }} MIN READ
             </div>
             <div class="meta-tags">
               <button
@@ -186,7 +157,7 @@ onBeforeUnmount(() => {
           </div>
 
           <h1 class="article-title" data-morph>{{ article.title }}</h1>
-          <p v-if="article.subtitle" class="article-lead" data-morph>{{ article.subtitle }}</p>
+          <p v-if="article.summary" class="article-lead" data-morph>{{ article.summary }}</p>
         </header>
 
         <div class="header-divider">
@@ -209,18 +180,18 @@ onBeforeUnmount(() => {
         <footer class="article-footer mono">
           <div class="article-nav">
             <RouterLink
-              v-if="article.next_article"
-              :to="`/articles/${article.next_article.slug}`"
+              v-if="article.next_post"
+              :to="`/articles/${article.next_post.slug}`"
               class="nav-continue"
             >
-              CONTINUE READING: {{ article.next_article.title }} →
+              CONTINUE READING: {{ article.next_post.title }} →
             </RouterLink>
             <RouterLink
-              v-else-if="article.prev_article"
-              :to="`/articles/${article.prev_article.slug}`"
+              v-else-if="article.prev_post"
+              :to="`/articles/${article.prev_post.slug}`"
               class="nav-continue"
             >
-              ← PREVIOUS ENTRY: {{ article.prev_article.title }}
+              ← PREVIOUS ENTRY: {{ article.prev_post.title }}
             </RouterLink>
             <RouterLink v-else to="/articles" class="nav-continue">
               ← RETURN TO FULL ARCHIVE
@@ -231,17 +202,6 @@ onBeforeUnmount(() => {
             <button type="button" class="action-btn" @click="copyShareLink">
               [{{ shareCopied ? 'COPIED' : 'SHARE' }}]
             </button>
-            <button
-              type="button"
-              class="action-btn"
-              :class="{ active: bookmarked }"
-              @click="toggleBookmark"
-            >
-              [{{ bookmarked ? 'BOOKMARKED' : 'BOOKMARK' }}]
-            </button>
-            <a href="/api/rss.xml" target="_blank" rel="noopener" class="action-btn">
-              [RSS FEED]
-            </a>
           </div>
         </footer>
       </article>
@@ -412,8 +372,7 @@ onBeforeUnmount(() => {
   letter-spacing: 0.03em;
 }
 
-.action-btn:hover,
-.action-btn.active {
+.action-btn:hover {
   color: var(--accent-red);
 }
 

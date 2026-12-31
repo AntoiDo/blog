@@ -23,7 +23,7 @@ const statusLabel = computed(() =>
   <header class="site-header">
     <div class="header-inner">
       <RouterLink to="/" class="brand-link">
-        <span class="brand-text">OTAKU ARCHIVE // LOG_v1.0</span>
+        <span class="brand-text">OTAKU ARCHIVE</span>
         <span
           :key="transitionPulse"
           class="brand-dot"
@@ -50,19 +50,9 @@ const statusLabel = computed(() =>
         </RouterLink>
         <span class="nav-sep" aria-hidden="true">•</span>
 
-        <RouterLink to="/projects" class="nav-item" :class="{ active: route.path === '/projects' }">
-          PROJECTS
-        </RouterLink>
-        <span class="nav-sep" aria-hidden="true">•</span>
-
         <RouterLink to="/about" class="nav-item" :class="{ active: route.path === '/about' }">
           ABOUT
         </RouterLink>
-        <span class="nav-sep" aria-hidden="true">•</span>
-
-        <a href="/api/rss.xml" target="_blank" rel="noopener" class="nav-item">
-          RSS
-        </a>
         <span class="nav-sep" aria-hidden="true">•</span>
 
         <span

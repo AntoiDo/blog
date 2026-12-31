@@ -1,81 +1,56 @@
 <script setup lang="ts">
+import { computed, nextTick, onMounted, ref } from 'vue'
 import SlashDivider from '../components/SlashDivider.vue'
+import { api, formatDateDot, type PostDetail } from '../api/client'
+import { renderArticleMarkdown } from '../utils/markdown'
+import { decodeView } from '../utils/risoTransition'
+
+const rootRef = ref<HTMLElement | null>(null)
+const about = ref<PostDetail | null>(null)
+const loading = ref(true)
+const errorMsg = ref('')
+
+const rendered = computed(() => {
+  if (!about.value) return { html: '', toc: [] }
+  return renderArticleMarkdown(about.value.content_md)
+})
+
+onMounted(async () => {
+  try {
+    about.value = await api.getAbout()
+    await nextTick()
+    if (rootRef.value) {
+      decodeView(rootRef.value, 220, true)
+    }
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : 'Failed to load About page'
+  } finally {
+    loading.value = false
+  }
+})
 </script>
 
 <template>
-  <div class="about-page">
+  <div ref="rootRef" class="about-page">
     <header class="about-header">
-      <div class="sub-eyebrow mono" data-morph>[ COLOPHON // DESIGN_SPEC ]</div>
-      <h1 class="sub-title" data-morph>ABOUT THIS ARCHIVE</h1>
-      <p class="sub-desc">
-        Built around the principle of <strong>Expressive Shell, Restrained Reading</strong> —
-        combining two-ink Risograph print discipline with modern Vue 3 + FastAPI engineering.
-      </p>
+      <div class="sub-eyebrow mono" data-morph>
+        [ COLOPHON // UPDATED: {{ about ? formatDateDot(about.updated_at) : '----.--.--' }} ]
+      </div>
+      <h1 class="sub-title" data-morph>{{ about?.title || 'ABOUT THIS ARCHIVE' }}</h1>
+      <p v-if="about?.summary" class="sub-desc" data-morph>{{ about.summary }}</p>
       <SlashDivider />
     </header>
 
-    <section class="spec-grid">
-      <div class="spec-box" data-snap>
-        <div class="spec-bar mono">
-          <span data-morph>[ 01 // RISOGRAPH INK PALETTE ]</span>
-          <span class="text-red">[•]</span>
-        </div>
-        <div class="spec-content">
-          <div class="swatch-row mono">
-            <span class="swatch" style="background: #F5F4EF"></span>
-            <span>--bg-paper // #F5F4EF (Warm Uncoated Paper)</span>
-          </div>
-          <div class="swatch-row mono">
-            <span class="swatch" style="background: #162032"></span>
-            <span>--ink-primary // #162032 (Deep Reading Ink)</span>
-          </div>
-          <div class="swatch-row mono">
-            <span class="swatch" style="background: #0B4F9C"></span>
-            <span>--accent-blue // #0B4F9C (Cobalt Structure &amp; ASCII)</span>
-          </div>
-          <div class="swatch-row mono">
-            <span class="swatch" style="background: #D62839"></span>
-            <span>--accent-red // #D62839 (Crimson Overprint &amp; Active)</span>
-          </div>
-          <div class="swatch-row mono">
-            <span class="swatch" style="background: #ECEAE2"></span>
-            <span>--bg-subtle // #ECEAE2 (Code &amp; Quote Surface)</span>
-          </div>
-        </div>
-      </div>
+    <div v-if="loading" class="state-msg mono">[ LOADING COLOPHON // ... ]</div>
+    <div v-else-if="errorMsg" class="state-msg error mono">[ ERROR // {{ errorMsg }} ]</div>
 
-      <div class="spec-box" data-snap>
-        <div class="spec-bar mono">
-          <span data-morph>[ 02 // ARCHITECTURE STACK ]</span>
-          <span class="text-red">[•]</span>
-        </div>
-        <div class="spec-content mono stack-list">
-          <div>FRONTEND  :: Vue 3 + TypeScript + Vite + Markdown-It</div>
-          <div>BACKEND   :: FastAPI + SQLite + Pydantic + RSS 2.0</div>
-          <div>ASCII_GEN :: Python 3.12 + NumPy + Pillow (Sobel Edge-Aware)</div>
-          <div>SOURCE    :: ascii-heroine.jpeg → scripts/output/ascii-heroine.txt</div>
-          <div>RADIUS    :: 0px STRICT // NO SHADOWS // NO GRADIENTS</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="manifesto-box" data-snap>
+    <section v-else class="about-body-box" data-snap>
       <div class="spec-bar mono">
-        <span data-morph>[ 03 // READING PHILOSOPHY ]</span>
+        <span data-morph>[ MARKDOWN_SOURCE // ABOUT.MD ]</span>
         <span class="text-red">[•]</span>
       </div>
-      <div class="manifesto-body">
-        <p>
-          The homepage hero is an indie zine cover: bitmapped 1-bit Bayer halftone corners, cobalt-blue
-          portrait ASCII art generated directly from <code>ascii-heroine.jpeg</code>, and oversized
-          crimson display typography colliding across the grid.
-        </p>
-        <p>
-          The moment you click into an article, all visual noise steps aside. Body copy stays inside a
-          disciplined <code>700px</code> measure with generous paper margins, sticky monospace section
-          tracking, slash-bar dividers, titled <code>[ CODE_LOG ]</code> boxes, and cobalt-framed
-          <strong>Archival Figure Boxes</strong> with warm paper matting padding.
-        </p>
+      <div class="about-prose-wrap">
+        <div class="article-prose" v-html="rendered.html" />
       </div>
     </section>
   </div>
@@ -83,7 +58,7 @@ import SlashDivider from '../components/SlashDivider.vue'
 
 <style scoped>
 .about-page {
-  max-width: 1040px;
+  max-width: 820px;
   margin: 0 auto;
   padding: 36px 32px 72px;
 }
@@ -112,21 +87,20 @@ import SlashDivider from '../components/SlashDivider.vue'
   max-width: 720px;
 }
 
-.spec-grid {
-  margin-top: 26px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
+.state-msg {
+  padding: 28px 0;
+  color: var(--accent-blue);
+  font-size: 14px;
 }
 
-.spec-box,
-.manifesto-box {
+.state-msg.error {
+  color: var(--accent-red);
+}
+
+.about-body-box {
+  margin-top: 24px;
   border: var(--border-ink);
   background: var(--bg-paper);
-}
-
-.manifesto-box {
-  margin-top: 24px;
 }
 
 .spec-bar {
@@ -139,52 +113,7 @@ import SlashDivider from '../components/SlashDivider.vue'
   font-weight: 700;
 }
 
-.spec-content {
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 13px;
-}
-
-.swatch-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.swatch {
-  display: inline-block;
-  width: 22px;
-  height: 22px;
-  border: var(--border-ink);
-  flex-shrink: 0;
-}
-
-.stack-list {
-  line-height: 1.8;
-}
-
-.manifesto-body {
-  padding: 18px 22px;
-  font-size: 16px;
-  line-height: 1.78;
-}
-
-.manifesto-body p {
-  margin: 0 0 14px;
-}
-
-.manifesto-body p:last-child {
-  margin-bottom: 0;
-}
-
-.manifesto-body code {
-  font-family: var(--font-mono);
-  font-size: 0.88em;
-  background: var(--bg-subtle);
-  color: var(--accent-blue);
-  padding: 1px 5px;
-  border: 1px solid var(--accent-blue);
+.about-prose-wrap {
+  padding: 24px 28px;
 }
 </style>

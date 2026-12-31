@@ -3,7 +3,7 @@ import { nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SlashDivider from '../components/SlashDivider.vue'
 import ArticleRow from '../components/ArticleRow.vue'
-import { api, type ArticleSummary } from '../api/client'
+import { api, type PostSummary } from '../api/client'
 import { decodeView } from '../utils/risoTransition'
 
 const rootRef = ref<HTMLElement | null>(null)
@@ -11,7 +11,7 @@ const rootRef = ref<HTMLElement | null>(null)
 const route = useRoute()
 const router = useRouter()
 
-const articles = ref<ArticleSummary[]>([])
+const articles = ref<PostSummary[]>([])
 const allTags = ref<string[]>([])
 const allCategories = ref<string[]>([])
 const activeTag = ref('')
@@ -22,23 +22,10 @@ const total = ref(0)
 const totalPages = ref(1)
 const loading = ref(true)
 
-// New article composer drawer
-const showComposer = ref(false)
-const submitStatus = ref('')
-const form = ref({
-  title: '',
-  subtitle: '',
-  category: 'TECH',
-  tagsText: 'TECH, NOTE',
-  reading_time_min: 6,
-  hex_code: '0x2C',
-  content_md: `## 01. OVERVIEW\n\nWrite your Risograph archive note in Markdown.\n\n> Quotes receive a 1px cobalt border with a 4px crimson left bar.\n\n---\n\n\`\`\`python title=EXAMPLE.PY\ndef hello_archive():\n    return "OTAKU LOG // v1.0"\n\`\`\`\n`,
-})
-
 async function fetchList(targetPage = 1) {
   loading.value = true
   try {
-    const res = await api.listArticles({
+    const res = await api.listPosts({
       page: targetPage,
       page_size: 12,
       tag: activeTag.value || undefined,
@@ -79,34 +66,6 @@ function clearFilters() {
   fetchList(1)
 }
 
-async function publishEntry() {
-  submitStatus.value = ''
-  if (!form.value.title.trim() || !form.value.content_md.trim()) {
-    submitStatus.value = 'Title and Markdown content are required.'
-    return
-  }
-  const tags = form.value.tagsText
-    .split(',')
-    .map((s) => s.trim().toUpperCase())
-    .filter(Boolean)
-
-  try {
-    const created = await api.createArticle({
-      title: form.value.title.trim(),
-      subtitle: form.value.subtitle.trim(),
-      category: form.value.category.trim().toUpperCase() || 'TECH',
-      tags,
-      reading_time_min: Number(form.value.reading_time_min) || 5,
-      hex_code: form.value.hex_code.trim() || '0x2C',
-      content_md: form.value.content_md,
-    })
-    showComposer.value = false
-    router.push(`/articles/${created.slug}`)
-  } catch (err) {
-    submitStatus.value = err instanceof Error ? err.message : 'Publish failed'
-  }
-}
-
 watch(
   () => route.query.tag,
   (tag) => {
@@ -131,67 +90,9 @@ onMounted(() => {
           <div class="archive-eyebrow mono" data-morph>[ FULL DIRECTORY // READ_LOG ]</div>
           <h1 class="archive-title" data-morph>ARTICLES ARCHIVE</h1>
         </div>
-
-        <button
-          type="button"
-          class="compose-toggle-btn mono"
-          @click="showComposer = !showComposer"
-        >
-          {{ showComposer ? '[ × CLOSE COMPOSER ]' : '[ + PUBLISH ENTRY ]' }}
-        </button>
       </div>
 
       <SlashDivider />
-
-      <!-- Composer Drawer -->
-      <form v-if="showComposer" class="composer-box" @submit.prevent="publishEntry">
-        <div class="composer-header mono">
-          <span>[ NEW_ENTRY // MARKDOWN_COMPOSER ]</span>
-          <span class="text-red">[•]</span>
-        </div>
-
-        <div class="composer-grid">
-          <label class="field">
-            <span class="field-label mono">TITLE *</span>
-            <input v-model="form.title" type="text" placeholder="Article title..." required />
-          </label>
-          <label class="field">
-            <span class="field-label mono">CATEGORY</span>
-            <input v-model="form.category" type="text" placeholder="TECH / CULTURE / AI_HISTORY" />
-          </label>
-          <label class="field">
-            <span class="field-label mono">TAGS (COMMA SEPARATED)</span>
-            <input v-model="form.tagsText" type="text" placeholder="ASCII_ART, PYTHON, RISO" />
-          </label>
-          <label class="field small-pair">
-            <div>
-              <span class="field-label mono">MIN READ</span>
-              <input v-model.number="form.reading_time_min" type="number" min="1" max="120" />
-            </div>
-            <div>
-              <span class="field-label mono">HEX CODE</span>
-              <input v-model="form.hex_code" type="text" />
-            </div>
-          </label>
-        </div>
-
-        <label class="field">
-          <span class="field-label mono">SUBTITLE / LEAD</span>
-          <input v-model="form.subtitle" type="text" placeholder="Concise summary shown under title..." />
-        </label>
-
-        <label class="field">
-          <span class="field-label mono">
-            MARKDOWN BODY (USE `![FIG 01 // caption | SCREEN_CAPTURE // FIG 01](/static/figures/...)` FOR ARCHIVAL FIGURE BOXES)
-          </span>
-          <textarea v-model="form.content_md" rows="10" required />
-        </label>
-
-        <div class="composer-footer">
-          <span v-if="submitStatus" class="text-red mono">{{ submitStatus }}</span>
-          <button type="submit" class="publish-btn mono">PUBLISH TO SQLITE →</button>
-        </div>
-      </form>
 
       <!-- Filter Bar -->
       <div class="filter-bar mono" data-snap>
@@ -221,7 +122,7 @@ onMounted(() => {
       </div>
 
       <div class="chip-rows mono" data-snap>
-        <div class="chip-row">
+        <div v-if="allCategories.length > 0" class="chip-row">
           <span class="filter-label">CAT:</span>
           <button
             v-for="cat in allCategories"
@@ -234,7 +135,7 @@ onMounted(() => {
             {{ cat }}
           </button>
         </div>
-        <div class="chip-row">
+        <div v-if="allTags.length > 0" class="chip-row">
           <span class="filter-label">TAG:</span>
           <button
             v-for="tag in allTags"
@@ -314,108 +215,6 @@ onMounted(() => {
   line-height: 1;
 }
 
-.compose-toggle-btn {
-  padding: 8px 16px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent-blue);
-  border: var(--border-ink);
-  background: var(--bg-paper);
-}
-
-.compose-toggle-btn:hover {
-  background: var(--accent-red);
-  color: var(--bg-paper);
-  border-color: var(--accent-red);
-}
-
-/* Composer */
-.composer-box {
-  margin: 20px 0 24px;
-  border: var(--border-ink);
-  background: var(--bg-subtle);
-}
-
-.composer-header {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 14px;
-  border-bottom: var(--border-ink);
-  background: var(--bg-paper);
-  font-size: 12.5px;
-  font-weight: 700;
-}
-
-.composer-grid {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1.2fr 1fr;
-  gap: 14px;
-  padding: 16px 16px 14px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 0 16px 14px;
-}
-
-.composer-grid .field {
-  padding: 0;
-}
-
-.small-pair {
-  flex-direction: row;
-  gap: 10px;
-}
-
-.small-pair > div {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.field-label {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--accent-blue);
-}
-
-.field input,
-.field textarea {
-  width: 100%;
-  padding: 8px 10px;
-  font-size: 13.5px;
-  border: var(--border-ink);
-  background: var(--bg-paper);
-}
-
-.composer-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 16px;
-  padding: 12px 16px;
-  border-top: var(--border-ink);
-  background: var(--bg-paper);
-}
-
-.publish-btn {
-  padding: 8px 18px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--bg-paper);
-  background: var(--accent-red);
-  border: 1px solid var(--accent-red);
-}
-
-.publish-btn:hover {
-  background: var(--accent-blue);
-  border-color: var(--accent-blue);
-}
-
-/* Filters */
 .filter-bar {
   margin-top: 18px;
   display: flex;

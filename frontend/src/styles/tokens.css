@@ -7,7 +7,7 @@
   --bg-subtle: #ECEAE2;
 
   /* Typography */
-  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'IBM Plex Mono', 'Consolas', monospace;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'IBM Plex Mono', 'Consolas', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', monospace;
   --font-body: 'Noto Sans SC', 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-display: 'Space Grotesk', 'Bahnschrift', 'Helvetica Neue', 'Arial Black', sans-serif;
 

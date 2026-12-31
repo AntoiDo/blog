@@ -3,27 +3,25 @@ import { nextTick, onMounted, ref } from 'vue'
 import HeroBanner from '../components/HeroBanner.vue'
 import SlashDivider from '../components/SlashDivider.vue'
 import ArticleRow from '../components/ArticleRow.vue'
-import { api, type ArticleSummary, type SiteMetaResponse } from '../api/client'
+import { api, type PostSummary, type SiteMetaResponse } from '../api/client'
 import { decodeView } from '../utils/risoTransition'
 
 const rootRef = ref<HTMLElement | null>(null)
 
 const meta = ref<SiteMetaResponse>({
-  brand: 'OTAKU ARCHIVE // LOG_v1.0',
+  brand: 'OTAKU ARCHIVE',
   hero_title: 'OTAKU LOG',
   hero_subtitle: 'PLAYLIST & DIGITAL ARCHIVE',
-  hero_description:
-    'A scattered, personal notebook on anime music,\nsoftware experiments, and digital culture. v1.0',
-  hero_est: 'EST. 2024 / UPDATED WEEKLY / [0x2A]',
-  hero_tag: '[ANISONG_TECH_LOG]',
-  visitors: 48296,
+  hero_description: '自信人生二百年\n会当水击三千里',
+  hero_est: '',
+  hero_tag: '',
   article_count: 0,
   status: 'ONLINE',
 })
 
 const asciiArt = ref('')
 const asciiMeta = ref('')
-const articles = ref<ArticleSummary[]>([])
+const articles = ref<PostSummary[]>([])
 const page = ref(1)
 const totalPages = ref(1)
 const loading = ref(true)
@@ -32,7 +30,7 @@ const errorMsg = ref('')
 async function loadArticles(targetPage: number) {
   loading.value = true
   try {
-    const res = await api.listArticles({ page: targetPage, page_size: 6 })
+    const res = await api.listPosts({ page: targetPage, page_size: 6 })
     articles.value = res.items
     page.value = res.page
     totalPages.value = res.total_pages
@@ -49,7 +47,7 @@ async function loadArticles(targetPage: number) {
 
 onMounted(async () => {
   const [metaRes, asciiRes] = await Promise.allSettled([
-    api.getSiteMeta(false),
+    api.getSiteMeta(),
     api.getHeroAscii(),
   ])
 
@@ -77,19 +75,19 @@ onMounted(async () => {
       :ascii-meta="asciiMeta"
     />
 
-    <section class="read-log-section" aria-label="Recent Articles">
+    <section class="read-log-section" aria-label="近期文章">
       <div class="read-log-header">
         <div class="read-log-header-inner">
-          <SlashDivider label="[ RECENT ARTICLES // READ_LOG ]" />
+          <SlashDivider label="[ 近期文章 ]" />
         </div>
       </div>
 
       <div class="read-log-list">
         <div v-if="errorMsg" class="log-state error mono">
-          [ ERROR // {{ errorMsg }} ]
+          [ 错误 // {{ errorMsg }} ]
         </div>
         <div v-else-if="loading && articles.length === 0" class="log-state mono">
-          [ LOADING READ_LOG // ... ]
+          [ 正在加载阅读日志 // ... ]
         </div>
         <template v-else>
           <ArticleRow v-for="article in articles" :key="article.slug" :article="article" />
@@ -98,7 +96,7 @@ onMounted(async () => {
 
       <div class="read-log-pager">
         <div class="pager-left mono">
-          <span class="pager-count">PAGE {{ page }} OF {{ totalPages }}</span>
+          <span class="pager-count">第 {{ page }} 页 / 共 {{ totalPages }} 页</span>
 
           <button
             v-if="page > 1"
@@ -106,7 +104,7 @@ onMounted(async () => {
             class="pager-action"
             @click="loadArticles(page - 1)"
           >
-            ← PREV PAGE
+            ← 上一页
           </button>
 
           <button
@@ -115,17 +113,14 @@ onMounted(async () => {
             class="pager-action"
             @click="loadArticles(page + 1)"
           >
-            ⟶ NEXT PAGE
+            ⟶ 下一页
           </button>
 
-          <RouterLink to="/articles" class="pager-link">[ARCHIVE]</RouterLink>
-          <a href="/api/rss.xml" target="_blank" rel="noopener" class="pager-link">
-            [RSS FEED]
-          </a>
+          <RouterLink to="/articles" class="pager-link">[归档]</RouterLink>
         </div>
 
         <div class="pager-right mono">
-          [ TOTAL ENTRIES: {{ String(meta.article_count || articles.length).padStart(2, '0') }} ]
+          [ 共 {{ String(meta.article_count || articles.length).padStart(2, '0') }} 篇 ]
         </div>
       </div>
     </section>

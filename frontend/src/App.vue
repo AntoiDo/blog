@@ -2,7 +2,9 @@
 import { onMounted, ref } from 'vue'
 import SiteHeader from './components/SiteHeader.vue'
 import SiteFooter from './components/SiteFooter.vue'
+import MusicPlayerBar from './components/MusicPlayerBar.vue'
 import { api } from './api/client'
+import { playerStore } from './stores/player'
 import {
   collapseView,
   decodeView,
@@ -12,7 +14,6 @@ import {
 } from './utils/risoTransition'
 
 const siteStatus = ref('ONLINE')
-const visitors = ref(48296)
 
 function waitMs(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms))
@@ -30,9 +31,9 @@ async function onEnter(el: Element, done: () => void) {
 }
 
 onMounted(async () => {
+  playerStore.loadTracks()
   try {
-    const meta = await api.getSiteMeta(true)
-    visitors.value = meta.visitors
+    const meta = await api.getSiteMeta()
     siteStatus.value = meta.status
   } catch {
     siteStatus.value = 'OFFLINE'
@@ -59,7 +60,8 @@ onMounted(async () => {
         </Transition>
       </RouterView>
     </main>
-    <SiteFooter :visitors="visitors" />
+    <MusicPlayerBar />
+    <SiteFooter />
   </div>
 </template>
 

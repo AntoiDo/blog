@@ -1,0 +1,38 @@
+:root {
+  /* Strict Risograph 3-Color + Paper Palette */
+  --bg-paper: #F5F4EF;
+  --ink-primary: #162032;
+  --accent-blue: #0B4F9C;
+  --accent-red: #D62839;
+  --bg-subtle: #ECEAE2;
+
+  /* Typography */
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'IBM Plex Mono', 'Consolas', monospace;
+  --font-body: 'Noto Sans SC', 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-display: 'Space Grotesk', 'Bahnschrift', 'Helvetica Neue', 'Arial Black', sans-serif;
+
+  /* Structural Metrics (Desktop 1280px–1440px benchmark) */
+  --header-height: 54px;
+  --page-max-width: 1440px;
+  --reading-width: 700px;
+  --toc-width: 288px;
+  --border-ink: 1px solid var(--accent-blue);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: 0px !important;
+  box-shadow: none !important;
+}
+
+::selection {
+  background-color: var(--accent-red);
+  color: var(--bg-paper);
+}
+
+::-moz-selection {
+  background-color: var(--accent-red);
+  color: var(--bg-paper);
+}
